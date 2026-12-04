@@ -10,6 +10,7 @@ from desk.schedule import CLOCK
 
 WINDOW_WEEKS = 4
 CORPUS_WEEKS = 4
+_WEEK_FILE = re.compile(r"^Playstore_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv$", re.IGNORECASE)
 _THEMES = (
     ("Withdrawals & payouts", ("withdraw", "payout", "redeem")),
     ("Payments & UPI", ("upi", "payment")),
@@ -107,10 +108,7 @@ def pulse_text(pulse: dict) -> str:
 def _load(data_dir: Path) -> list[dict]:
     seen: set[str] = set()
     rows: list[dict] = []
-    for path, already_filtered in (
-        (data_dir / "playstore_corpus.csv", True),
-        (data_dir / "playstore.csv", False),
-    ):
+    for path, already_filtered in _sources(data_dir):
         if not path.exists():
             continue
         with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -136,6 +134,16 @@ def _load(data_dir: Path) -> list[dict]:
                     }
                 )
     return rows
+
+
+def _sources(data_dir: Path) -> list[tuple[Path, bool]]:
+    sources = [
+        (data_dir / "playstore_corpus.csv", True),
+        (data_dir / "playstore.csv", False),
+    ]
+    weeks = sorted(path for path in data_dir.glob("Playstore_*.csv") if _WEEK_FILE.match(path.name))
+    sources.extend((path, False) for path in weeks)
+    return sources
 
 
 def _themes(current: list[dict], grouped: dict, prior: list) -> list[dict]:

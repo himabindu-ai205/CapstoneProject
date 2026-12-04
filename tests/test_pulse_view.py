@@ -62,6 +62,26 @@ def test_pulse_keeps_the_latest_four_weeks_and_drops_short_reviews(tmp_path: Pat
     assert build_pulse(tmp_path, "not-a-week")["week_button"] == "9 Nov – 15 Nov 2026"
 
 
+def test_pulse_reads_the_newest_weekly_playstore_file(tmp_path: Path):
+    _write(
+        tmp_path / "playstore.csv",
+        [_row("old", "2026-11-16T10:00:00+08:00", "4", "Older week stays in the corpus beside the new file")],
+    )
+    _write(
+        tmp_path / "Playstore_2026-11-23_2026-11-29.csv",
+        [
+            _row("new", "2026-11-24T10:00:00+08:00", "2", "Cannot withdraw my funds from the app this week"),
+            _row("short", "2026-11-24T11:00:00+08:00", "5", "too short"),
+        ],
+    )
+
+    pulse = build_pulse(tmp_path)
+    assert pulse["subtitle"] == "23 Nov – 29 Nov 2026"
+    assert pulse["this_count"] == 1
+    assert pulse["week_options"][0]["label"] == "23 Nov – 29 Nov 2026"
+    assert pulse["week_options"][0]["selected"] is True
+
+
 def _row(review_id: str, created_at: str, score: str, content: str) -> dict:
     return {
         "review_id": review_id,
